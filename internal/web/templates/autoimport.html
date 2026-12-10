@@ -41,19 +41,19 @@
         .ai-badge.error { color: #EF4444; border-color: #EF4444; }
         .ai-badge.income { color: #2EAB7D; border-color: #2EAB7D; }
         .ai-disabled-row td { opacity: 0.45; }
+        .ai-show-sm { display: none; }
         .ai-amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .ai-actions { white-space: nowrap; text-align: right; }
         .ai-actions button { padding: 4px 7px; }
         .ai-addable { cursor: pointer; }
         .ai-addable:hover td { background-color: var(--bg-secondary); }
-        .ai-addable:hover .ai-add-hint { opacity: 1; }
-        .ai-add-hint { color: var(--accent); opacity: 0.55; margin-left: 6px; }
         .ai-rule-cta { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; background: none; border: none; padding: 0; cursor: pointer; font: inherit; }
         .ai-rule-cta .ai-badge.unmatched { color: #F59E0B; border-color: #F59E0B; }
         .ai-add-rule { font-size: 0.75rem; padding: 0 8px; border-radius: 9999px; background-color: #2EAB7D; color: #fff; white-space: nowrap; }
+        .ai-status-cell .ai-muted { display: block; }
         .ai-rule-cta:hover .ai-add-rule { filter: brightness(1.1); }
-        .ai-actions .ai-details { font: inherit; font-size: 0.75rem; padding: 0 8px; border-radius: 9999px; border: 1px solid var(--border); background: none; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
-        .ai-actions .ai-details:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+        .expense-table .ai-details { font: inherit; font-size: 0.75rem; padding: 0 8px; border-radius: 9999px; border: 1px solid var(--border); background: none; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+        .expense-table .ai-details:hover { color: var(--text-primary); border-color: var(--text-secondary); }
         .modal-content.wide { max-width: 860px; max-height: 90vh; overflow-y: auto; }
         .ai-editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
         .ai-editor .full { grid-column: 1 / -1; }
@@ -75,6 +75,9 @@
         @media (max-width: 700px) {
             .settings-container { flex-direction: column; }
             .ai-hide-sm { display: none; }
+            .ai-show-sm { display: flex; }
+            .ai-m-status { flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 6px; white-space: normal; }
+            .ai-m-status .ai-rule-cta { align-items: flex-end; }
         }
     </style>
 </head>
@@ -704,18 +707,19 @@
                 ${status === 'history' ? '<p class="ai-notice">History e-mails arrived before auto-import started; the old checker may already have added them. Applying rules to them can create duplicates.</p>' : ''}
                 ${applicable ? `<div class="ai-toolbar"><button class="nav-button" onclick="applyRules(logEntries.filter(e => e.status === 'unmatched').map(e => e.id))"><i class="fa-solid fa-wand-magic-sparkles"></i> Apply current rules to ${applicable} e-mail(s)</button></div>` : ''}
                 <table class="expense-table">
-                    <thead><tr><th class="date-header">Date</th><th>Description</th><th class="ai-amount">Amount</th><th>Status</th><th></th></tr></thead>
+                    <thead><tr><th class="date-header">Date</th><th>Description</th><th class="ai-amount">Amount</th><th class="ai-hide-sm">Status</th><th class="ai-hide-sm"></th></tr></thead>
                     <tbody>${logEntries.map((e, idx) => {
                         const addable = ['unmatched', 'history'].includes(e.status) && ['debit', 'credit'].includes(e.kind);
+                        const status = (addable ? `<button class="ai-rule-cta" title="Create import rule from this e-mail" onclick="ruleFromEntry(${idx})">${statusBadge(e)}<span class="ai-add-rule">add rule</span></button>` : statusBadge(e))
+                            + (e.ruleName ? `<span class="ai-muted">${escapeHTML(e.ruleName)}</span>` : '');
+                        const details = `<button class="ai-details" title="Show the e-mail" onclick="showBody(${idx})">details</button>`;
                         return `
                         <tr${addable ? ` class="ai-addable" title="Click to add as expense" onclick="rowClick(event, ${e.id})"` : ''}>
                             <td class="date-column">${shortDate(e.receivedAt)}</td>
-                            <td>${escapeHTML(e.description || e.subject)}${addable ? '<i class="fa-solid fa-receipt ai-add-hint"></i>' : ''}${e.description ? `<br><span class="ai-muted">${escapeHTML(e.subject.replace(/\s*\(ID=.*\)$/, ''))}</span>` : ''}${e.note ? `<br><span class="ai-muted">${escapeHTML(e.note)}</span>` : ''}</td>
-                            <td class="ai-amount">${e.amount ? (e.kind === 'credit' ? '+' : '−') + money(e.amount) : ''}</td>
-                            <td>${addable ? `<button class="ai-rule-cta" title="Create import rule from this e-mail" onclick="ruleFromEntry(${idx})">${statusBadge(e)}<span class="ai-add-rule">add rule</span></button>` : statusBadge(e)}${e.ruleName ? `<br><span class="ai-muted">${escapeHTML(e.ruleName)}</span>` : ''}</td>
-                            <td class="ai-actions">
-                                <button class="ai-details" title="Show the e-mail" onclick="showBody(${idx})">details</button>
-                            </td>
+                            <td>${escapeHTML(e.description || e.subject)}${e.description ? `<br><span class="ai-muted">${escapeHTML(e.subject.replace(/\s*\(ID=.*\)$/, ''))}</span>` : ''}${e.note ? `<br><span class="ai-muted">${escapeHTML(e.note)}</span>` : ''}</td>
+                            <td class="ai-amount">${e.amount ? (e.kind === 'credit' ? '+' : '−') + money(e.amount) : ''}<div class="ai-show-sm ai-m-status">${status}${details}</div></td>
+                            <td class="ai-hide-sm ai-status-cell">${status}</td>
+                            <td class="ai-hide-sm ai-actions">${details}</td>
                         </tr>`;
                     }).join('')}
                     </tbody>
