@@ -48,7 +48,6 @@
         .ai-addable { cursor: pointer; }
         .ai-addable:hover td { background-color: var(--bg-secondary); }
         .ai-rule-cta { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; background: none; border: none; padding: 0; cursor: pointer; font: inherit; }
-        .ai-rule-cta .ai-badge.unmatched { color: #F59E0B; border-color: #F59E0B; }
         .ai-add-rule { font-size: 0.75rem; padding: 0 8px; border-radius: 9999px; background-color: #2EAB7D; color: #fff; white-space: nowrap; }
         .ai-status-cell .ai-muted { display: block; }
         .ai-rule-cta:hover .ai-add-rule { filter: brightness(1.1); }
@@ -710,7 +709,7 @@
                     <thead><tr><th class="date-header">Date</th><th>Description</th><th class="ai-amount">Amount</th><th class="ai-hide-sm">Status</th><th class="ai-hide-sm"></th></tr></thead>
                     <tbody>${logEntries.map((e, idx) => {
                         const addable = ['unmatched', 'history'].includes(e.status) && ['debit', 'credit'].includes(e.kind);
-                        const status = (addable ? `<button class="ai-rule-cta" title="Create import rule from this e-mail" onclick="ruleFromEntry(${idx})">${statusBadge(e)}<span class="ai-add-rule">add rule</span></button>` : statusBadge(e))
+                        const status = (addable ? `<button class="ai-rule-cta" title="No rule matched this e-mail. Create an import rule from it" onclick="ruleFromEntry(${idx})">${e.status === 'unmatched' ? '' : statusBadge(e)}<span class="ai-add-rule">add rule</span></button>` : statusBadge(e))
                             + (e.ruleName ? `<span class="ai-muted">${escapeHTML(e.ruleName)}</span>` : '');
                         const details = `<button class="ai-details" title="Show the e-mail" onclick="showBody(${idx})">details</button>`;
                         return `
