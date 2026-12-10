@@ -44,6 +44,16 @@
         .ai-amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .ai-actions { white-space: nowrap; text-align: right; }
         .ai-actions button { padding: 4px 7px; }
+        .ai-addable { cursor: pointer; }
+        .ai-addable:hover td { background-color: var(--bg-secondary); }
+        .ai-addable:hover .ai-add-hint { opacity: 1; }
+        .ai-add-hint { color: var(--accent); opacity: 0.55; margin-left: 6px; }
+        .ai-rule-cta { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; background: none; border: none; padding: 0; cursor: pointer; font: inherit; }
+        .ai-rule-cta .ai-badge.unmatched { color: #F59E0B; border-color: #F59E0B; }
+        .ai-add-rule { font-size: 0.75rem; padding: 0 8px; border-radius: 9999px; background-color: #2EAB7D; color: #fff; white-space: nowrap; }
+        .ai-rule-cta:hover .ai-add-rule { filter: brightness(1.1); }
+        .ai-actions .ai-details { font: inherit; font-size: 0.75rem; padding: 0 8px; border-radius: 9999px; border: 1px solid var(--border); background: none; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+        .ai-actions .ai-details:hover { color: var(--text-primary); border-color: var(--text-secondary); }
         .modal-content.wide { max-width: 860px; max-height: 90vh; overflow-y: auto; }
         .ai-editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
         .ai-editor .full { grid-column: 1 / -1; }
@@ -626,7 +636,7 @@
                 (noAmount ? ` · <b>${noAmount} without an amount</b> (check "Amount is after/before")` : '') +
                 (pending ? ` · ${pending} not imported yet` : '') + `</p>
                 <div class="ai-table-wrap"><table class="expense-table">
-                    <thead><tr><th>Date</th><th>Description</th><th class="ai-amount">Amount</th><th>Now</th></tr></thead>
+                    <thead><tr><th class="date-header">Date</th><th>Description</th><th class="ai-amount">Amount</th><th>Now</th></tr></thead>
                     <tbody>${res.map(r => `
                         <tr>
                             <td class="date-column">${shortDate(r.entry.receivedAt)}</td>
@@ -694,22 +704,31 @@
                 ${status === 'history' ? '<p class="ai-notice">History e-mails arrived before auto-import started; the old checker may already have added them. Applying rules to them can create duplicates.</p>' : ''}
                 ${applicable ? `<div class="ai-toolbar"><button class="nav-button" onclick="applyRules(logEntries.filter(e => e.status === 'unmatched').map(e => e.id))"><i class="fa-solid fa-wand-magic-sparkles"></i> Apply current rules to ${applicable} e-mail(s)</button></div>` : ''}
                 <table class="expense-table">
-                    <thead><tr><th>Date</th><th>Description</th><th class="ai-amount">Amount</th><th>Status</th><th></th></tr></thead>
-                    <tbody>${logEntries.map((e, idx) => `
-                        <tr>
+                    <thead><tr><th class="date-header">Date</th><th>Description</th><th class="ai-amount">Amount</th><th>Status</th><th></th></tr></thead>
+                    <tbody>${logEntries.map((e, idx) => {
+                        const addable = ['unmatched', 'history'].includes(e.status) && ['debit', 'credit'].includes(e.kind);
+                        return `
+                        <tr${addable ? ` class="ai-addable" title="Click to add as expense" onclick="rowClick(event, ${e.id})"` : ''}>
                             <td class="date-column">${shortDate(e.receivedAt)}</td>
-                            <td>${escapeHTML(e.description || e.subject)}${e.description ? `<br><span class="ai-muted">${escapeHTML(e.subject.replace(/\s*\(ID=.*\)$/, ''))}</span>` : ''}${e.note ? `<br><span class="ai-muted">${escapeHTML(e.note)}</span>` : ''}</td>
+                            <td>${escapeHTML(e.description || e.subject)}${addable ? '<i class="fa-solid fa-receipt ai-add-hint"></i>' : ''}${e.description ? `<br><span class="ai-muted">${escapeHTML(e.subject.replace(/\s*\(ID=.*\)$/, ''))}</span>` : ''}${e.note ? `<br><span class="ai-muted">${escapeHTML(e.note)}</span>` : ''}</td>
                             <td class="ai-amount">${e.amount ? (e.kind === 'credit' ? '+' : '−') + money(e.amount) : ''}</td>
-                            <td>${statusBadge(e)}${e.ruleName ? `<br><span class="ai-muted">${escapeHTML(e.ruleName)}</span>` : ''}</td>
+                            <td>${addable ? `<button class="ai-rule-cta" title="Create import rule from this e-mail" onclick="ruleFromEntry(${idx})">${statusBadge(e)}<span class="ai-add-rule">add rule</span></button>` : statusBadge(e)}${e.ruleName ? `<br><span class="ai-muted">${escapeHTML(e.ruleName)}</span>` : ''}</td>
                             <td class="ai-actions">
-                                <button class="edit-button" title="Show e-mail" onclick="showBody(${idx})"><i class="fa-solid fa-eye"></i></button>
-                                ${['unmatched', 'history'].includes(e.status) && ['debit', 'credit'].includes(e.kind) ? `<a class="edit-button" title="Add as expense" href="/?fromEmail=${e.id}"><i class="fa-solid fa-receipt"></i></a>` : ''}
-                                ${['unmatched', 'history'].includes(e.status) && ['debit', 'credit'].includes(e.kind) ? `<button class="edit-button" title="Create rule from this e-mail" onclick="ruleFromEntry(${idx})"><i class="fa-solid fa-plus"></i></button>` : ''}
-                                ${['unmatched', 'history'].includes(e.status) ? `<button class="edit-button" title="Apply current rules" onclick="applyRules([${e.id}], ${e.status === 'history'})"><i class="fa-solid fa-wand-magic-sparkles"></i></button>` : ''}
+                                <button class="ai-details" title="Show the e-mail" onclick="showBody(${idx})">details</button>
                             </td>
-                        </tr>`).join('')}
+                        </tr>`;
+                    }).join('')}
                     </tbody>
                 </table>`;
+        }
+
+        // A click anywhere on an addable row opens the prefilled expense form,
+        // except on the action buttons or when the user is selecting text.
+        function rowClick(event, id) {
+            if (event.target.closest('button, a') || String(window.getSelection())) return;
+            const url = `/?fromEmail=${id}`;
+            if (event.ctrlKey || event.metaKey) window.open(url, '_blank');
+            else window.location.href = url;
         }
 
         function showBody(idx) {
@@ -740,8 +759,7 @@
             });
         }
 
-        async function applyRules(ids, isHistory) {
-            if (isHistory && !confirm('This e-mail arrived before auto-import started, so the old checker may already have added it. Import it anyway?')) return;
+        async function applyRules(ids) {
             try {
                 const res = await api('/autoimport/log/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ids) });
                 const n = res.imported.length;
