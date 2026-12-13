@@ -1,0 +1,48 @@
+// Renovate rules for the ExpenseOwl fork. The bot runs weekly as a CronJob in the home k3s cluster
+// (myKubeCluster apps/renovate/) and only opens PRs; merging stays manual.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+  timezone: 'Europe/Bratislava',
+  labels: ['renovate'],
+  // The weekly run opens all due PRs at once (config:recommended allows 2 per hour).
+  prHourlyLimit: 0,
+  prConcurrentLimit: 10,
+  // Let releases age first: broken ones are usually pulled or patched within days.
+  minimumReleaseAge: '3 days',
+  minimumReleaseAgeBehaviour: 'timestamp-optional',
+  // Pin base images by digest, so rebuilt images (security fixes) arrive as digest PRs.
+  dockerfile: {
+    pinDigests: true,
+  },
+  dependencyDashboard: {
+    enabled: true,
+    title: 'Renovate: dependency dashboard',
+  },
+  // GitHub Actions are left out: the App has no Workflows permission.
+  enabledManagers: ['gomod', 'dockerfile'],
+  postUpdateOptions: ['gomodTidy'],
+  packageRules: [
+    // Docker Hub reports a tag's last push as its release date, so actively rebuilt
+    // tags (golang:1.27-alpine, node:22-alpine) would always look too new.
+    { matchDatasources: ['docker'], minimumReleaseAge: null },
+    // One weekly PR for all minor/patch updates; majors get their own PR each.
+    {
+      matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'],
+      groupName: 'non-major dependencies',
+    },
+    { matchUpdateTypes: ['major'], addLabels: ['major'] },
+    // The Go version: the builder image and the go directive in go.mod together.
+    {
+      matchDatasources: ['golang-version'],
+      groupName: 'Go',
+    },
+    {
+      matchDepNames: ['golang'],
+      matchDatasources: ['docker'],
+      groupName: 'Go',
+    },
+    // Indirect modules too: their security fixes (e.g. golang.org/x/text) matter.
+    { matchDepTypes: ['indirect'], enabled: true },
+  ],
+}
