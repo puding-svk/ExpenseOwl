@@ -1,3 +1,5 @@
+> **Moved (2026-12-13):** this code now lives in the private repository [puding-svk/container-images](https://github.com/puding-svk/container-images) under `expenseowl/`, with its full history. It is built, scanned and deployed from there. This repository is archived (read-only).
+
 <p align="center">
 <img src="/assets/logo.png" alt="ExpenseOwl Logo" width="200" height="200" /><br>
 </p>
