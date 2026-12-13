@@ -1,6 +1,6 @@
 # Build on the builder's own platform and cross-compile, so multi-arch
 # builds do not run the Go compiler under emulation.
-FROM --platform=$BUILDPLATFORM golang:alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags "-X main.version=${VERSION}" -o expenseowl ./cmd/expenseowl
 
 # Use a minimal alpine image for running
-FROM alpine:latest
+FROM alpine:3.25
 
 WORKDIR /app
 
