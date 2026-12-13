@@ -1,15 +1,15 @@
 module github.com/tanq16/expenseowl
 
-go 1.23.2
+go 1.26.0
 
 require github.com/google/uuid v1.6.0
 
 require (
 	github.com/emersion/go-imap v1.2.1
-	github.com/lib/pq v1.10.9
+	github.com/lib/pq v1.12.3
 )
 
 require (
-	github.com/emersion/go-sasl v0.0.0-20200509203442-7bfe0ed36a21 // indirect
-	golang.org/x/text v0.3.7 // indirect
+	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )

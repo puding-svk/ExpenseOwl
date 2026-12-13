@@ -12,7 +12,7 @@ ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags "-X main.version=${VERSION}" -o expenseowl ./cmd/expenseowl
 
 # Use a minimal alpine image for running
-FROM alpine:3.25
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 WORKDIR /app
 
